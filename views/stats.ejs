@@ -1,0 +1,112 @@
+<%- include('partials/header', { title: 'Stats' }) %>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-header__title">📊 Aggregation Stats</h1>
+    <p class="page-header__subtitle">
+      Complex statistics collected via MongoDB aggregation pipelines
+    </p>
+  </div>
+</div>
+
+<%# ── Summary cards ───────────────────────────────────────────────────────── %>
+<div class="stat-cards">
+  <div class="stat-card">
+    <div class="stat-card__value"><%= summary.totalDocuments %></div>
+    <div class="stat-card__label">Total Documents</div>
+    <div class="stat-card__sub">$sum: 1</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value"><%= summary.totalCategories %></div>
+    <div class="stat-card__label">Unique Categories</div>
+    <div class="stat-card__sub">$addToSet → $size</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__value"><%= summary.totalAuthors %></div>
+    <div class="stat-card__label">Unique Authors</div>
+    <div class="stat-card__sub">$addToSet → $size</div>
+  </div>
+</div>
+
+<%# ── By category ─────────────────────────────────────────────────────────── %>
+<div class="stats-section">
+  <h2 class="stats-section__title">📁 Documents by Category</h2>
+  <p class="stats-section__sub">
+    Pipeline: <code>$group by $category → $sum → $sort desc → $project</code>
+  </p>
+  <% if (byCategory.length === 0) { %>
+    <p class="muted">No data.</p>
+  <% } else { %>
+    <% const maxCat = byCategory[0].count; %>
+    <div class="bar-list">
+      <% byCategory.forEach(row => { %>
+        <div class="bar-row">
+          <span class="bar-row__label"><%= row.category || '(none)' %></span>
+          <div class="bar-row__track">
+            <div class="bar-row__fill" style="width:<%= Math.round((row.count / maxCat) * 100) %>%"></div>
+          </div>
+          <span class="bar-row__count"><%= row.count %></span>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+
+<%# ── By author ────────────────────────────────────────────────────────────── %>
+<div class="stats-section">
+  <h2 class="stats-section__title">✍️ Top Authors</h2>
+  <p class="stats-section__sub">
+    Pipeline: <code>$group by $author → $sum, $addToSet(category) → $sort → $limit 10</code>
+  </p>
+  <% if (byAuthor.length === 0) { %>
+    <p class="muted">No data.</p>
+  <% } else { %>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Author</th>
+          <th>Documents</th>
+          <th>Unique Categories</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% byAuthor.forEach((row, i) => { %>
+          <tr>
+            <td class="muted"><%= i + 1 %></td>
+            <td><strong><%= row.author || '(anonymous)' %></strong></td>
+            <td><%= row.count %></td>
+            <td><span class="badge badge--category"><%= row.uniqueCategories %></span></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</div>
+
+<%# ── Timeline ────────────────────────────────────────────────────────────── %>
+<div class="stats-section">
+  <h2 class="stats-section__title">📅 Creation Timeline</h2>
+  <p class="stats-section__sub">
+    Pipeline: <code>$group by $dateToString(createdAt) → $sum → $sort asc</code>
+  </p>
+  <% if (timeline.length === 0) { %>
+    <p class="muted">No data.</p>
+  <% } else { %>
+    <% const maxDay = Math.max(...timeline.map(t => t.count)); %>
+    <div class="bar-list">
+      <% timeline.forEach(row => { %>
+        <div class="bar-row">
+          <span class="bar-row__label mono"><%= row.date %></span>
+          <div class="bar-row__track">
+            <div class="bar-row__fill bar-row__fill--accent"
+                 style="width:<%= Math.round((row.count / maxDay) * 100) %>%"></div>
+          </div>
+          <span class="bar-row__count"><%= row.count %></span>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

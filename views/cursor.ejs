@@ -1,0 +1,95 @@
+<%- include('partials/header', { title: 'Cursor' }) %>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-header__title">🔄 Cursor Iteration</h1>
+    <p class="page-header__subtitle">
+      Documents streamed one-by-one via <code>cursor()</code> — no full array buffered in memory
+    </p>
+  </div>
+  <a href="/cursor/stream" target="_blank" class="btn btn--outline btn--sm">
+    ↗ NDJSON Stream
+  </a>
+</div>
+
+<%# ── Filter bar ──────────────────────────────────────────────────────────── %>
+<form method="GET" action="/cursor" class="filter-bar">
+  <input
+    type="text"
+    name="category"
+    placeholder="Filter by category..."
+    value="<%= filter %>"
+    class="filter-input"
+  />
+  <input
+    type="number"
+    name="limit"
+    placeholder="Limit (default 50)"
+    value="<%= limit %>"
+    min="1"
+    max="200"
+    class="filter-input"
+    style="max-width:160px;"
+  />
+  <button type="submit" class="btn btn--primary btn--sm">Apply</button>
+  <a href="/cursor" class="btn btn--outline btn--sm">Reset</a>
+</form>
+
+<%# ── Cursor info banner ──────────────────────────────────────────────────── %>
+<div class="info-banner">
+  <div class="info-banner__icon">ℹ️</div>
+  <div>
+    <strong>How it works:</strong> Instead of <code>Item.find().lean()</code> which loads everything
+    into a JavaScript array, this route opens a <code>.cursor()</code> and iterates with
+    <code>for await…of</code>. Each document is processed individually — ideal for exports,
+    transformations, or datasets too large to fit in memory at once.
+  </div>
+</div>
+
+<%# ── Results table ───────────────────────────────────────────────────────── %>
+<div class="table-wrap">
+  <div class="table-header">
+    <span>Showing <strong><%= total %></strong> document<%= total !== 1 ? 's' : '' %>
+      <% if (filter) { %>(filtered: <em><%= filter %></em>)<% } %>
+      — limit: <strong><%= limit %></strong>
+    </span>
+  </div>
+
+  <% if (items.length === 0) { %>
+    <div class="empty-state" style="padding:3rem 1rem;">
+      <div class="empty-state__icon">📭</div>
+      <h3>No documents found</h3>
+    </div>
+  <% } else { %>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Title</th>
+          <th>Category</th>
+          <th>Author</th>
+          <th>Created</th>
+          <th>ID (tail)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% items.forEach((item, i) => { %>
+          <tr>
+            <td class="muted"><%= i + 1 %></td>
+            <td><a href="/data/<%= item._id %>"><%= item.title %></a></td>
+            <td><span class="badge badge--category"><%= item.category || '—' %></span></td>
+            <td class="muted"><%= item.author || '—' %></td>
+            <td class="muted">
+              <%= item.createdAt
+                    ? new Date(item.createdAt).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' })
+                    : '—' %>
+            </td>
+            <td class="mono muted"><%= item._id.toString().slice(-8) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

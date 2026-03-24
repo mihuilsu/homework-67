@@ -1,0 +1,93 @@
+<%- include('partials/header', { title: 'Data' }) %>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-header__title">📦 Items Collection</h1>
+    <p class="page-header__subtitle">
+      <%= items.length %> document<%= items.length !== 1 ? 's' : '' %> in MongoDB Atlas
+    </p>
+  </div>
+  <div style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:center;">
+    <span class="badge badge--success">● Connected</span>
+    <a href="/items/new" class="btn btn--primary btn--sm">+ Add Item</a>
+    <a href="/items/bulk" class="btn btn--outline btn--sm">Bulk Insert</a>
+  </div>
+</div>
+
+<%# ── Filter / Projection bar ──────────────────────────────────────────────── %>
+<form method="GET" action="/data" class="filter-bar">
+  <input
+    type="text"
+    name="category"
+    placeholder="Filter by category..."
+    value="<%= query.category || '' %>"
+    class="filter-input"
+  />
+  <input
+    type="text"
+    name="fields"
+    placeholder="Projection fields (e.g. title,category)"
+    value="<%= query.fields || '' %>"
+    class="filter-input"
+  />
+  <button type="submit" class="btn btn--primary btn--sm">Apply</button>
+  <a href="/data" class="btn btn--outline btn--sm">Reset</a>
+</form>
+
+<%# ── updateMany / deleteMany forms ────────────────────────────────────────── %>
+<div class="bulk-actions">
+  <details class="bulk-panel">
+    <summary>🔄 Update Many by Category</summary>
+    <form method="POST" action="/items/update-many" class="bulk-form">
+      <input type="text" name="category" placeholder="Current category" required />
+      <input type="text" name="newCategory" placeholder="New category" required />
+      <button type="submit" class="btn btn--primary btn--sm">updateMany</button>
+    </form>
+  </details>
+
+  <details class="bulk-panel">
+    <summary>🗑️ Delete Many by Category</summary>
+    <form method="POST" action="/items/delete-many" class="bulk-form"
+          onsubmit="return confirm('Delete ALL items in this category?')">
+      <input type="text" name="category" placeholder="Category to delete" required />
+      <button type="submit" class="btn btn--sm" style="background:var(--color-danger);color:#fff;">deleteMany</button>
+    </form>
+  </details>
+</div>
+
+<% if (items.length === 0) { %>
+  <div class="empty-state">
+    <div class="empty-state__icon">📭</div>
+    <h3>No items found</h3>
+    <p>Try a different filter or <a href="/items/new">add a new item</a>.</p>
+  </div>
+<% } else { %>
+  <div class="data-grid">
+    <% items.forEach(item => { %>
+      <div class="data-card">
+        <div class="data-card__header">
+          <span class="data-card__category"><%= item.category || '—' %></span>
+          <span class="data-card__date">
+            <%= item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '' %>
+          </span>
+        </div>
+        <h3 class="data-card__title"><%= item.title || '—' %></h3>
+        <p class="data-card__description"><%= item.description || 'No description.' %></p>
+        <div class="data-card__footer">
+          <span class="data-card__author">✍️ <%= item.author || '—' %></span>
+          <div style="display:flex;gap:.5rem;">
+            <% if (item._id) { %>
+              <a href="/items/<%= item._id %>/edit" class="btn btn--outline btn--sm">Edit</a>
+              <form method="POST" action="/items/<%= item._id %>/delete"
+                    onsubmit="return confirm('Delete this item?')" style="display:inline;">
+                <button type="submit" class="btn btn--sm" style="background:var(--color-danger);color:#fff;">Del</button>
+              </form>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>
